@@ -9,8 +9,9 @@ the API.
 
 ### Fixed
 
-- Extended frontmatter reads the title directly inside the HTML head, so SVG
-  tooltips are no longer mistaken for the document title. (#64)
+- Extended frontmatter prefers a title directly inside the HTML head and otherwise
+  falls back to an HTML title outside SVG or MathML. SVG tooltips and MathML
+  titles are no longer mistaken for the document title. (#64)
 
 ## [0.3.0] - 2026-12-26
 

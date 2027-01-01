@@ -163,6 +163,64 @@ def test_extended_uses_only_a_direct_child_title_of_head() -> None:
 
 
 @pytest.mark.parametrize(
+    "page",
+    [
+        "<html><title> Document   title </title><body><p>Text</p></body></html>",
+        "<title> Document   title </title><p>Text</p>",
+        "<!doctype html><title> Document   title </title><p>Text</p>",
+        "<svg><title>Icon</title></svg><math><title>Formula</title></math>"
+        "<title> Document   title </title><p>Text</p>",
+        "<html><head></head><body><svg><title>Icon</title></svg>"
+        "<title> Document   title </title><p>Text</p></body></html>",
+    ],
+)
+def test_extended_preserves_html_title_without_a_direct_head_title(page: str) -> None:
+    plain = html_to_markdown(page)
+    extended = html_to_markdown(page, frontmatter="extended")
+    assert frontmatter_of(extended) == {"title": "Document title"}
+    assert extended.split("---\n\n", 1)[1] == plain.strip("\n") + "\n"
+    assert html_to_markdown(page, frontmatter=True) == plain
+
+
+@pytest.mark.parametrize(
+    ("page", "expected"),
+    [
+        (
+            "<title>Outside head</title><head><title>Head title</title></head><p>Text</p>",
+            "Head title",
+        ),
+        (
+            "<title>Outside head</title><head><title>   </title></head><p>Text</p>",
+            None,
+        ),
+        ("<math><title>Formula</title></math><p>Text</p>", None),
+        ("<head><math><title>Formula</title></math></head><p>Text</p>", None),
+        (
+            '<meta property="og:title" content="Open Graph title">'
+            "<svg><title>Icon</title></svg><title>Document title</title><p>Text</p>",
+            "Open Graph title",
+        ),
+        (
+            '<meta property="og:title" content="Open Graph title">'
+            '<meta name="title" content="Standard title">'
+            "<title>Document title</title><p>Text</p>",
+            "Standard title",
+        ),
+    ],
+)
+def test_extended_title_fallback_preserves_precedence_and_excludes_mathml(
+    page: str, expected: str | None
+) -> None:
+    plain = html_to_markdown(page)
+    extended = html_to_markdown(page, frontmatter="extended")
+    if expected is None:
+        assert extended == plain
+    else:
+        assert frontmatter_of(extended) == {"title": expected}
+        assert extended.split("---\n\n", 1)[1] == plain.strip("\n") + "\n"
+
+
+@pytest.mark.parametrize(
     "href",
     [
         "/recipe",

@@ -209,7 +209,9 @@ def _frontmatter(soup: BeautifulSoup, *, extended: bool) -> str:
     }
     if extended:
         if not fields["title"]:
-            title = soup.select_one("head > title")
+            title = soup.select_one("head > title") or soup.select_one(
+                "title:not(svg title, math title)"
+            )
             if title is not None:
                 fields["title"] = " ".join(title.get_text().split())
         fields["url"] = _source_url(soup)
@@ -275,7 +277,7 @@ def html_to_markdown(
     ``frontmatter`` prepends YAML frontmatter (``title``, ``description``,
     ``image``) from the page's meta tags, and ``json_ld`` appends each JSON-LD
     script as a fenced ``json`` block, in the layout of Cloudflare's Markdown for
-    Agents. Set ``frontmatter="extended"`` for a document head title fallback and
+    Agents. Set ``frontmatter="extended"`` for an HTML title fallback and
     canonical or Open Graph URL. Both options read the whole document.
     """
     body = _convert_body(
